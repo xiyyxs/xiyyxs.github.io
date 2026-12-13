@@ -5,427 +5,868 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>xiyyxs | Main</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --fox-dark: #2c1810;
-            --fox-orange: #e67e22;
-            --fox-cream: #fdf2e9;
-            --fox-white: #ffffff;
-            --glass: rgba(255, 255, 255, 0.03);
-            --glass-border: rgba(255, 255, 255, 0.1);
+            --bg: #09060f;
+            --panel: #140e1f;
+            --panel-2: #1d1530;
+            --edge: #352552;
+            --p1: #c4b0ff;
+            --p2: #8b5cf6;
+            --p3: #5b2bc4;
+            --p4: #2c1260;
+            --text: #eee8ff;
+            --mute: #8d82a8;
+            --font: 'Pixelify Sans', monospace;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        img { -webkit-user-drag: none; pointer-events: none; }
 
         body {
-            background-color: var(--fox-dark);
-            color: var(--fox-cream);
-            font-family: 'Montserrat', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
             min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            display: flex; justify-content: center; align-items: center;
             overflow: hidden;
-            background-image: 
-                radial-gradient(circle at 20% 30%, rgba(230, 126, 34, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 80% 70%, rgba(243, 156, 18, 0.05) 0%, transparent 40%);
-            perspective: 1000px;
         }
 
-        * {
-            -webkit-user-select: none;
-            -ms-user-select: none;  
-            user-select: none;   
-            -webkit-touch-callout: none;
+        /* pixel border: 4px edge with cut corners + stepped hard shadow */
+        .pix {
+            box-shadow:
+                0 -4px 0 0 var(--e, var(--edge)),
+                0 4px 0 0 var(--e, var(--edge)),
+                -4px 0 0 0 var(--e, var(--edge)),
+                4px 0 0 0 var(--e, var(--edge)),
+                4px 8px 0 0 var(--s, var(--p4)),
+                8px 4px 0 0 var(--s, var(--p4));
         }
 
-        img {
-            pointer-events: none;
+        /* ---------- background ---------- */
+        .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+        .bg-grid {
+            position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: radial-gradient(ellipse at center, #000 10%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse at center, #000 10%, transparent 70%);
+        }
+        .scan {
+            position: fixed; inset: 0; z-index: 100; pointer-events: none;
+            background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px);
+        }
+
+        /* ---------- layout ---------- */
+        .layout {
+            position: relative; z-index: 10;
+            display: flex; align-items: center; gap: 28px;
+            padding: 24px;
         }
 
         .main-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 450px;
-            padding: 20px;
-            z-index: 10;
             opacity: 0;
-            transform: scale(0.95);
-            animation: appAppear 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
         }
+        @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 
-        @keyframes appAppear {
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .bio-container {
-            background: var(--glass);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 30px;
-            padding: 50px 30px;
-            text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        .card {
             position: relative;
-            overflow: hidden;
-            transition: transform 0.1s ease-out;
+            width: 420px;
+            background: var(--panel);
+            padding: 30px 28px 24px;
+            text-align: center;
             transform-style: preserve-3d;
-            will-change: transform;
-            
+            transition: transform 0.25s ease-out;
         }
+        .card::before { /* inner top highlight */
+            content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgba(255, 255, 255, 0.05);
+        }
+
+        .topline {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 13px; color: var(--mute); margin-bottom: 24px;
+        }
+        .status { display: inline-flex; align-items: center; gap: 8px; }
+        .status-dot { width: 8px; height: 8px; background: #6dff9b; animation: pulse 1.2s steps(1) infinite; }
+        @keyframes pulse { 50% { opacity: 0.25; } }
+        #statusText { color: var(--text); transition: opacity 0.2s; }
 
         .avatar-box {
-            position: relative;
-            width: 120px;
-            height: 120px;
-            margin: 0 auto 25px;
-            transform: translateZ(50px);
-            transition: transform 0.3s ease;
-        }
-
-        .avatar-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 20px;
-            border: 2px solid var(--fox-orange);
-            padding: 4px;
-            background: var(--fox-dark);
-        }
-
-        .nickname {
-            font-family: 'Unbounded', sans-serif;
-            font-size: 28px;
-            font-weight: 800;
-            margin-bottom: 8px;
-            background: linear-gradient(45deg, var(--fox-cream), var(--fox-orange));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            position: relative; width: 116px; height: 116px; margin: 0 auto 22px;
             transform: translateZ(40px);
         }
+        .avatar-img {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+            --e: var(--p2); --s: var(--p4);
+        }
+        .spark {
+            position: absolute; width: 4px; height: 4px; background: var(--p1);
+            box-shadow: 0 -4px var(--p1), 0 4px var(--p1), -4px 0 var(--p1), 4px 0 var(--p1);
+            animation: twinkle 2.4s steps(1) infinite;
+        }
+        .spark.a { top: -10px; right: -12px; }
+        .spark.b { bottom: 6px; left: -16px; animation-delay: 1.2s; background: #fff; box-shadow: 0 -4px #fff, 0 4px #fff, -4px 0 #fff, 4px 0 #fff; }
+        @keyframes twinkle { 0% { opacity: 1; } 40% { opacity: 0; } 70% { opacity: 1; transform: scale(0.5); } }
+
+        .nickname {
+            font-size: 44px; font-weight: 700; letter-spacing: 2px; line-height: 1;
+            margin-bottom: 8px; transform: translateZ(30px);
+            color: var(--text);
+            text-shadow: 4px 4px 0 var(--p3);
+            animation: nickShift 4s steps(1) infinite;
+        }
+        @keyframes nickShift {
+            0%, 92% { text-shadow: 4px 4px 0 var(--p3); }
+            93% { text-shadow: -4px 0 0 #ff4fd8, 4px 4px 0 var(--p3); transform: translateZ(30px) translateX(2px); }
+            95% { text-shadow: 4px 0 0 #4fe3ff, 4px 4px 0 var(--p3); transform: translateZ(30px) translateX(-2px); }
+            97% { text-shadow: 4px 4px 0 var(--p3); transform: translateZ(30px); }
+        }
+        .handle { font-size: 14px; color: var(--p1); margin-bottom: 16px; }
 
         .about-text {
-            font-size: 15px;
-            line-height: 1.6;
-            color: rgba(253, 242, 233, 0.7);
-            margin-bottom: 35px;
-            font-weight: 300;
-            transform: translateZ(10px);
+            font-size: 15px; line-height: 1.55; color: var(--mute);
+            margin: 0 auto 26px; max-width: 340px;
         }
+        .about-text b { color: var(--text); font-weight: 500; }
 
-        .setup-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            background: var(--fox-orange);
-            color: var(--fox-dark);
-            padding: 16px 32px;
-            border-radius: 15px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 14px;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            margin-bottom: 40px;
-            transform: translateZ(30px);
+        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 4px 28px; }
+
+        .btn {
+            position: relative;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            padding: 13px 14px;
+            font: 500 16px var(--font); text-decoration: none; cursor: pointer;
+            border: 0; color: var(--text);
+            background: var(--panel-2);
+            transition: transform 0.12s steps(2), background 0.12s;
         }
-
-        .setup-link:hover {
-            transform: scale(1.05) translateY(-3px) translateZ(30px);
-            background: var(--fox-white);
-            box-shadow: 0 15px 30px rgba(230, 126, 34, 0.4);
+        .btn i { font-size: 14px; }
+        .btn::after { /* pixel bevel */
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            box-shadow: inset -4px -4px 0 0 rgba(0, 0, 0, 0.3), inset 4px 4px 0 0 rgba(255, 255, 255, 0.07);
         }
+        .btn:hover { transform: translateY(-4px); background: #271c40; }
+        .btn:active { transform: translateY(2px); }
+        .btn:active::after { box-shadow: inset 4px 4px 0 0 rgba(0, 0, 0, 0.3); }
+        .btn.primary { background: var(--p2); color: #fff; --e: #a98bff; }
+        .btn.primary:hover, .btn.primary.on { background: #9c74ff; }
+        .btn:focus-visible, .social-item:focus-visible { outline: 4px solid var(--p1); outline-offset: 6px; }
 
-
-        .social-grid {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            transform: translateZ(15px);
-        }
-
+        .social-grid { display: flex; justify-content: center; gap: 16px; margin-bottom: 6px; }
         .social-item {
-            width: 50px;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            color: var(--fox-cream);
-            text-decoration: none;
-            font-size: 18px;
-            transition: all 0.3s ease;
-            transform: translateZ(20px);
+            position: relative; width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--panel-2); color: var(--text); font-size: 18px; text-decoration: none;
+            transition: transform 0.12s steps(2), background 0.12s, color 0.12s;
+            opacity: 0; animation: pop 0.4s steps(4) forwards;
         }
-
-        .social-item:hover {
-            background: var(--fox-orange);
-            color: var(--fox-dark);
-            border-color: var(--fox-orange);
-            transform: translateY(-5px) rotate(8deg) translateZ(20px);  
+        .social-item:nth-child(1) { animation-delay: 0.5s; }
+        .social-item:nth-child(2) { animation-delay: 0.6s; }
+        .social-item:nth-child(3) { animation-delay: 0.7s; }
+        .social-item:nth-child(4) { animation-delay: 0.8s; }
+        .social-item:nth-child(5) { animation-delay: 0.9s; }
+        @keyframes pop { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+        .social-item:hover { transform: translateY(-4px); background: var(--p2); color: #fff; --e: var(--p1); }
+        .social-item[data-tip]::after {
+            content: attr(data-tip); position: absolute; bottom: calc(100% + 14px); left: 50%;
+            transform: translateX(-50%); white-space: nowrap;
+            font: 400 13px var(--font); color: #160f22; background: var(--p1);
+            padding: 3px 8px;
+            box-shadow: 0 -2px 0 0 var(--p1), 0 2px 0 0 var(--p1), -2px 0 0 0 var(--p1), 2px 0 0 0 var(--p1), 2px 4px 0 0 var(--p4);
+            opacity: 0; pointer-events: none;
         }
+        .social-item:hover::after { opacity: 1; }
 
-        .layout-container {
-            align-items: center;
-            display: flex;
-            gap: 20px;
-            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-            transform-style: preserve-3d;
-            opacity: 0;
-            animation: appAppear 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        .card-foot {
+            margin-top: 22px; padding-top: 14px;
+            background-image: linear-gradient(90deg, var(--edge) 50%, transparent 50%);
+            background-size: 8px 4px; background-repeat: repeat-x; background-position: top;
+            font-size: 13px; color: var(--mute);
+            display: flex; justify-content: space-between;
         }
+        .card-foot b { color: var(--p1); font-weight: 600; }
 
+        /* ---------- setup panel ---------- */
         .setup-wrapper {
-            width: 0;
-            display: flex;
-            opacity: 0;
-            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-            transform-style: preserve-3d;
+            width: 0; opacity: 0; overflow: hidden; pointer-events: none;
+            padding: 8px 12px 12px 8px; margin: -8px -12px -12px -8px; /* room for pixel edges */
+            transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
+        }
+        .setup-wrapper.active { width: 380px; opacity: 1; pointer-events: all; }
+
+        .setup { width: 360px; padding: 26px 22px; background: var(--panel); }
+        .setup-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+        .setup-title { font-size: 20px; font-weight: 700; text-shadow: 3px 3px 0 var(--p3); }
+        .setup-title span { color: var(--p1); }
+        .setup-count { font-size: 13px; color: var(--mute); }
+
+        .setup-list { list-style: none; display: grid; gap: 4px; }
+        .setup-item {
+            display: flex; align-items: center; gap: 14px; padding: 8px;
+            transition: background 0.1s;
+            opacity: 0; transform: translateX(16px);
+        }
+        .setup-wrapper.active .setup-item { animation: slideIn 0.3s steps(3) forwards; animation-delay: calc(0.15s + var(--i) * 0.05s); }
+        @keyframes slideIn { to { opacity: 1; transform: none; } }
+        .setup-item:hover { background: var(--panel-2); }
+        .setup-icon {
+            width: 36px; height: 36px; flex: 0 0 36px;
+            display: grid; place-items: center; font-size: 14px; color: var(--p1);
+            background: var(--panel-2);
+            box-shadow: 0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
+        }
+        .setup-item:hover .setup-icon { background: var(--p2); color: #fff; }
+        .setup-label { display: block; font-size: 11px; color: var(--mute); letter-spacing: 1px; text-transform: uppercase; }
+        .setup-value { font-size: 15px; }
+
+        /* ---------- mascot ---------- */
+        .mascot {
+            --h: 330px;
+            position: fixed; left: 0; bottom: 0; z-index: 50;
+            width: calc(var(--h) * 0.4116); height: var(--h);
+            will-change: transform; pointer-events: none;
+        }
+        .mascot.hidden-init { opacity: 0; }
+        .mascot.enter { animation: mEnter 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        @keyframes mEnter { from { opacity: 0; translate: 0 60px; } to { opacity: 1; translate: 0 0; } }
+
+        .m-shadow {
+            position: absolute; left: 50%; bottom: -4px; width: 80%; height: 8px;
+            background: rgba(44, 18, 96, 0.8);
+            box-shadow: -8px 0 0 -2px rgba(44, 18, 96, 0.5), 8px 0 0 -2px rgba(44, 18, 96, 0.5);
+            transform: translateX(-50%) scale(var(--sh, 1)); opacity: var(--sho, 1);
+        }
+        .m-rig { position: absolute; inset: 0; transform-origin: var(--ox, 50%) var(--oy, 100%); }
+        .m-flip { position: absolute; inset: 0; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .mascot.face-left .m-flip { transform: scaleX(-1); }
+        .m-squash { position: absolute; inset: 0; transform-origin: 50% 100%; }
+        .m-squash.poke { animation: poke 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .m-squash.land { animation: land 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .m-squash.hop { animation: hopStretch 0.5s ease-out; }
+        @keyframes poke { 30% { transform: scale(1.08, 0.9); } 60% { transform: scale(0.96, 1.05); } }
+        @keyframes land { 20% { transform: scale(1.18, 0.8); } 55% { transform: scale(0.94, 1.07); } 80% { transform: scale(1.02, 0.98); } }
+        @keyframes hopStretch { 0% { transform: scale(1.08, 0.92); } 25% { transform: scale(0.95, 1.06); } 100% { transform: none; } }
+
+        .m-sprite {
+            position: absolute; inset: 0; cursor: grab; pointer-events: auto;
+            transform-origin: 50% 100%; touch-action: none;
+            animation: breathe 3.4s ease-in-out infinite;
+            filter: drop-shadow(0 0 1px rgba(196, 176, 255, 0.35));
+        }
+        .mascot.held .m-sprite { cursor: grabbing; animation: none; }
+        @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.012) scaleX(0.996); } }
+        .m-body { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+
+        .m-head {
+            position: absolute; left: 0; top: 0; width: 100%; height: 32.8%;
+            transform-origin: 47% 96%; transform: rotate(var(--look, 0deg));
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .m-head-inner { position: absolute; inset: 0; transform-origin: 47% 96%; animation: headSway 6s ease-in-out infinite; }
+        @keyframes headSway {
+            0%, 100% { transform: rotate(0deg) translateY(0); }
+            25% { transform: rotate(-2deg) translateY(-1px); }
+            50% { transform: rotate(0.5deg) translateY(0.5px); }
+            75% { transform: rotate(2.2deg) translateY(-0.5px); }
+        }
+        .m-head img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+        .m-head .blink { opacity: 0; }
+        .mascot.blink .m-head .blink, .mascot.sleep .m-head .blink, .mascot.squint .m-head .blink { opacity: 1; }
+        .mascot.blink .m-head .open, .mascot.sleep .m-head .open, .mascot.squint .m-head .open { opacity: 0; }
+
+        .mascot.sleep .m-sprite { animation-duration: 5s; }
+        .mascot.sleep .m-head-inner { animation: sleepNod 5s ease-in-out infinite; }
+        @keyframes sleepNod { 0%, 100% { transform: rotate(7deg) translateY(4px); } 50% { transform: rotate(9deg) translateY(6px); } }
+        .mascot.held .m-head-inner { animation: dangleHead 0.9s ease-in-out infinite; }
+        @keyframes dangleHead { 50% { transform: rotate(-4deg); } }
+
+        .m-zzz { position: absolute; left: 62%; top: 2%; pointer-events: none; font: 700 18px var(--font); color: var(--p1); opacity: 0; }
+        .m-zzz span { position: absolute; opacity: 0; }
+        .mascot.sleep .m-zzz { opacity: 1; }
+        .mascot.sleep .m-zzz span { animation: zzz 3s steps(8) infinite; }
+        .m-zzz span:nth-child(2) { animation-delay: 1s !important; font-size: 14px; }
+        .m-zzz span:nth-child(3) { animation-delay: 2s !important; font-size: 11px; }
+        @keyframes zzz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(32px, -64px); } }
+
+        .m-bubble {
+            position: absolute; bottom: calc(100% + 8px); left: 50%;
+            min-width: 110px; max-width: 230px; width: max-content;
+            padding: 6px 10px;
+            background: var(--text); color: #160f22;
+            font: 400 15px/1.3 var(--font);
+            --e: var(--text); --s: var(--p3);
+            transform-origin: 0% 100%;
+            transform: translateX(-10%) scale(0.4) translateY(10px); opacity: 0;
+            transition: transform 0.2s steps(3), opacity 0.1s;
             pointer-events: none;
         }
-
-        .setup-wrapper.active {
-            width: 340px;
-            opacity: 1;
-            padding: 20px;
-            pointer-events: all;
+        .m-bubble::after { /* pixel tail */
+            content: ""; position: absolute; left: 12px; top: calc(100% + 4px); width: 8px; height: 4px; background: var(--text);
         }
-
-        .setup-container {
-            background: var(--glass);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 30px;
-            text-align: left;
-            padding: 40px 25px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            position: relative;
-            height: 500px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            transform-style: preserve-3d;
-            transition: transform 0.1s ease-out;
-            will-change: transform;
-            min-width: 340px;
-            width: 340px;
+        .m-bubble::before {
+            content: ""; position: absolute; left: 12px; top: calc(100% + 8px); width: 4px; height: 4px; background: var(--text);
         }
+        .m-bubble.show { opacity: 1; transform: translateX(-10%) scale(1); }
+        .m-bubble.flip { left: auto; right: 50%; transform-origin: 100% 100%; transform: translateX(10%) scale(0.4) translateY(10px); }
+        .m-bubble.flip::after, .m-bubble.flip::before { left: auto; right: 12px; }
+        .m-bubble.flip.show { transform: translateX(10%) scale(1); }
+        .m-bubble .caret { display: inline-block; width: 7px; height: 13px; background: currentColor; vertical-align: -2px; margin-left: 2px; animation: caret 0.8s steps(1) infinite; }
+        @keyframes caret { 50% { opacity: 0; } }
 
-        .setup-link {
-            z-index: 20;
-            position: relative;
-            cursor: pointer;
+        .m-hint {
+            position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -64px);
+            font: 400 12px var(--font); color: var(--mute); white-space: nowrap;
+            opacity: 0; transition: opacity 0.6s; pointer-events: none;
         }
+        .m-hint.show { opacity: 1; }
 
-        .setup-title {
-            font-family: 'Unbounded', sans-serif;
-            font-size: 18px;
-            color: var(--fox-orange);
-            margin-bottom: 20px;
-            transform: translateZ(20px);
+        .m-heart { position: fixed; z-index: 60; pointer-events: none; font: 700 16px var(--font); color: var(--p1); animation: heart 0.9s steps(6) forwards; }
+        @keyframes heart { to { opacity: 0; transform: translate(var(--dx), -70px) scale(1.3); } }
+
+        /* ---------- responsive ---------- */
+        @media (max-width: 1300px) and (min-width: 1001px) { .mascot { --h: 270px; } }
+        @media (max-width: 1000px) {
+            body { overflow-y: auto; align-items: flex-start; }
+            .layout { flex-direction: column; width: 100%; max-width: 460px; padding: 40px 20px 220px; }
+            .main-wrapper { width: 100%; }
+            .card { width: 100%; transform: none !important; }
+            .setup-wrapper { width: 100%; max-height: 0; transition: max-height 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s; }
+            .setup-wrapper.active { width: calc(100% + 20px); max-height: 900px; }
+            .setup { width: 100%; }
+            .mascot { --h: 190px; }
         }
-
-        .setup-list {
-            list-style: none;
-            transform: translateZ(15px);
-        }
-
-        .setup-item {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 15px;
-            font-size: 13px;
-        }
-
-        .setup-item i {
-            width: 20px;
-            color: var(--fox-orange);
-            text-align: center;
-        }
-
-        .setup-label {
-            color: rgba(253, 242, 233, 0.5);
-            display: block;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        @media (max-width: 992px) {
-        body {
-            overflow-y: auto; 
-            align-items: flex-start;
-            padding: 40px 20px;
-        }
-
-        .layout-container {
-            flex-direction: column; 
-            gap: 30px;
-            width: 100%;
-        }
-
-        .main-wrapper {
-            max-width: 100%;
-            transform: none !important; 
-        }
-
-        .setup-wrapper.active {
-            width: 100%;
-        }
-
-        .setup-container {
-            width: 100%;
-            min-width: unset;
-            height: auto;
-            padding: 30px 20px;
-            transform: none !important;
-        }
-
-        
-        .avatar-box, .nickname, .about-text, .setup-link, .social-grid, .social-item {
-            transform: none !important;
-        }
-    }
-
-    @media (max-width: 480px) {
-        .nickname {
-            font-size: 24px;
-        }
-
-        .about-text {
-            font-size: 14px;
-            margin-bottom: 25px;
-        }
-
-        .setup-link {
-            width: 100%;
-            justify-content: center;
-        }
-
-        .social-grid {
-            flex-wrap: wrap; 
-        }
-    }
-
         @media (max-width: 480px) {
-            .bio-container {
-                padding: 40px 20px;
-            }
+            .card { padding: 26px 18px 20px; }
+            .nickname { font-size: 38px; }
+            .actions { grid-template-columns: 1fr; }
+            .social-grid { gap: 12px; }
+            .social-item { width: 44px; height: 44px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
     </style>
 </head>
-
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-SEYY3J2SRW"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-SEYY3J2SRW');
-</script>
-    
 <body>
 
-    <div class="layout-container" id="layout">
+    <div class="bg">
+        <canvas id="dither"></canvas>
+        <div class="bg-grid"></div>
+        <canvas id="dust"></canvas>
+    </div>
+    <div class="scan"></div>
 
-    <div class="main-wrapper" id="card">
-        <div class="bio-container">
-            <div class="avatar-box">
-                <img src="avatar.jpg" alt="Avatar" class="avatar-img">
-            </div>
+    <div class="layout" id="layout">
 
-            <h1 class="nickname">XIYYXS</h1>
-            
-            <p class="about-text">
-                Im xiyyxs. Playing games like Valorant, World of Warcraft etc. Creating sites and learning C#, another IT languages.
-            </p>
+        <div class="main-wrapper">
+            <div class="card pix" id="card">
+                <div class="topline">
+                    <span class="status"><i class="status-dot"></i><span id="statusText">online</span></span>
+                    <span>hub.v2</span>
+                </div>
 
-            <a href="" class="setup-link" id="toggleSetup">
-                <i class="fas fa-desktop"></i>
-                <span>PC Setup</span>
-            </a>
+                <div class="avatar-box">
+                    <img src="avatar.jpg" alt="Avatar" class="avatar-img pix">
+                    <i class="spark a"></i><i class="spark b"></i>
+                </div>
 
-            <a href="https://www.pmtools.online/" class="setup-link" id="">
-                <i class="fas fa-cogs"></i>
-                <span>PM.tools</span>
-            </a>
+                <h1 class="nickname">XIYYXS</h1>
+                <div class="handle">@xiyyxs</div>
 
-            <div class="social-grid">
-                <a href="https://steamcommunity.com/profiles/76561199028735724" class="social-item"><i class="fab fa-steam"></i></a>
-                <a href="https://t.me/xiyyxslife" class="social-item"><i class="fab fa-telegram-plane"></i></a>
-                <a href="https://www.youtube.com/@xiyyxs" class="social-item"><i class="fab fa-youtube"></i></a>  
-                <a href="https://github.com/xiyyxs" class="social-item"><i class="fab fa-github"></i></a>
-                <a href="https://donationalerts.com/r/xiyyxs" class="social-item"><i class="fas fa-hand-holding-dollar"></i></a>
+                <p class="about-text">
+                    Im xiyyxs. Playing games like <b>Valorant</b>, <b>World of Warcraft</b> etc. Creating sites and learning <b>C#</b>, another IT languages.
+                </p>
+
+                <div class="actions">
+                    <button class="btn primary pix" id="toggleSetup" type="button" data-say="setup">
+                        <i class="fas fa-desktop"></i><span>PC Setup</span>
+                    </button>
+                    <a href="https://formis.space" class="btn pix" data-say="formis">
+                        <i class="fas fa-pen-ruler"></i><span>FORMIS</span>
+                    </a>
+                </div>
+
+                <div class="social-grid">
+                    <a href="https://steamcommunity.com/profiles/76561199028735724" class="social-item pix" data-tip="steam" data-say="steam"><i class="fab fa-steam"></i></a>
+                    <a href="https://t.me/xiyyxslife" class="social-item pix" data-tip="telegram" data-say="telegram"><i class="fab fa-telegram-plane"></i></a>
+                    <a href="https://www.youtube.com/@xiyyxs" class="social-item pix" data-tip="youtube" data-say="youtube"><i class="fab fa-youtube"></i></a>
+                    <a href="https://github.com/xiyyxs" class="social-item pix" data-tip="github" data-say="github"><i class="fab fa-github"></i></a>
+                    <a href="https://donationalerts.com/r/xiyyxs" class="social-item pix" data-tip="donate" data-say="donate"><i class="fas fa-hand-holding-dollar"></i></a>
+                </div>
+
+                <div class="card-foot">
+                    <span>pokes: <b id="pokeCount">0</b></span>
+                    <span>psst… grab the guy</span>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="setup-wrapper" id="setupPanel">
-        <div class="setup-container card">
-            <h2 class="setup-title" style="font-family: 'Unbounded'; color: var(--fox-orange); margin-bottom: 20px; transform: translateZ(20px);">Hardware & Gear</h2>
-            <ul class="setup-list" style="list-style: none; transform: translateZ(15px);">
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-microchip" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">CPU</span><br><strong>Intel i5-13400F</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-memory" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">GPU</span><br><strong>NVIDIA RTX 3060 Ti</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-mouse" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">Mouse</span><br><strong>Logitech G102</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-keyboard" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">Keyboard</span><br><strong>Dark Project 87 One Fuji White</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-mobile-alt" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">Phone</span><br><strong>IPhone 14 Pro</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-gamepad" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">Console</span><br><strong>Xbox Series X</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-headphones" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">Headset</span><br><strong>Fifine Ampligame H9</strong></div>
-                </li>
-                <li class="setup-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; font-size: 13px;">
-                    <i class="fas fa-microphone" style="color: var(--fox-orange); width: 20px; text-align: center;"></i>
-                    <div><span style="color: rgba(253, 242, 233, 0.5); font-size: 10px; text-transform: uppercase;">Microphone</span><br><strong>Fifine Ampligame A8</strong></div>
-                </li>
-            </ul>
+        <div class="setup-wrapper" id="setupPanel">
+            <div class="setup pix">
+                <div class="setup-head">
+                    <h2 class="setup-title">Hardware <span>&amp;</span> Gear</h2>
+                    <span class="setup-count">[08]</span>
+                </div>
+                <ul class="setup-list">
+                    <li class="setup-item" style="--i:0"><span class="setup-icon"><i class="fas fa-microchip"></i></span><div><span class="setup-label">CPU</span><span class="setup-value">Intel i5-13400F</span></div></li>
+                    <li class="setup-item" style="--i:1"><span class="setup-icon"><i class="fas fa-memory"></i></span><div><span class="setup-label">GPU</span><span class="setup-value">NVIDIA RTX 3060 Ti</span></div></li>
+                    <li class="setup-item" style="--i:2"><span class="setup-icon"><i class="fas fa-mouse"></i></span><div><span class="setup-label">Mouse</span><span class="setup-value">Logitech G102</span></div></li>
+                    <li class="setup-item" style="--i:3"><span class="setup-icon"><i class="fas fa-keyboard"></i></span><div><span class="setup-label">Keyboard</span><span class="setup-value">Dark Project 87 One Fuji White</span></div></li>
+                    <li class="setup-item" style="--i:4"><span class="setup-icon"><i class="fas fa-mobile-alt"></i></span><div><span class="setup-label">Phone</span><span class="setup-value">IPhone 14 Pro</span></div></li>
+                    <li class="setup-item" style="--i:5"><span class="setup-icon"><i class="fas fa-gamepad"></i></span><div><span class="setup-label">Console</span><span class="setup-value">Xbox Series X</span></div></li>
+                    <li class="setup-item" style="--i:6"><span class="setup-icon"><i class="fas fa-headphones"></i></span><div><span class="setup-label">Headset</span><span class="setup-value">Fifine Ampligame H9</span></div></li>
+                    <li class="setup-item" style="--i:7"><span class="setup-icon"><i class="fas fa-microphone"></i></span><div><span class="setup-label">Microphone</span><span class="setup-value">Fifine Ampligame A8</span></div></li>
+                </ul>
+            </div>
         </div>
+
     </div>
 
+    <!-- mascot -->
+    <div class="mascot hidden-init" id="mascot">
+        <div class="m-shadow"></div>
+        <div class="m-rig">
+            <div class="m-flip">
+                <div class="m-squash">
+                    <div class="m-sprite" id="mSprite">
+                        <img class="m-body" src="mascot/body.png" alt="">
+                        <div class="m-head">
+                            <div class="m-head-inner">
+                                <img class="open" src="mascot/head.png" alt="">
+                                <img class="blink" src="mascot/head-blink.png" alt="">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="m-zzz"><span>z</span><span>z</span><span>z</span></div>
+        <div class="m-bubble pix" id="mBubble"></div>
+        <div class="m-hint" id="mHint">click · drag</div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-        const mainCard = document.querySelector('.main-wrapper');
-        const setupPanel = document.getElementById('setupPanel');
-        const setupContainer = document.querySelector('.setup-container');
-        const toggleBtn = document.getElementById('toggleSetup');
+    (() => {
+        const $ = (s) => document.querySelector(s);
+        const rand = (a, b) => a + Math.random() * (b - a);
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        if (toggleBtn && setupPanel) {
-            toggleBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                setupPanel.classList.toggle('active');
-            });
+        /* ================= pixel background ================= */
+        const FLOOR = 0;
+        let mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+        const wide = () => innerWidth > 1000;
+        const PX = 4;
+        const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+        const dith = $('#dither'), dctx = dith.getContext('2d');
+        const cv = $('#dust'), ctx = cv.getContext('2d');
+        let stars = [], motes = [];
+        function drawDither() {
+            const w = Math.ceil(innerWidth / PX), h = Math.ceil(innerHeight / PX);
+            dith.width = w; dith.height = h;
+            const cx = w / 2, cy = h * 0.45, R = Math.max(w, h) * 0.55;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const t = BAYER[(y % 4) * 4 + (x % 4)];
+                const glow = Math.max(0, 1 - Math.hypot((x - cx) / 1.3, y - cy) / R) * 0.55;
+                const floor = Math.max(0, 1 - (h - y) / 45) * 0.8;
+                if (floor > t) { dctx.fillStyle = floor > t + 0.35 ? '#2a1556' : '#1b0f36'; dctx.fillRect(x, y, 1, 1); }
+                else if (glow > t) { dctx.fillStyle = '#150d26'; dctx.fillRect(x, y, 1, 1); }
+            }
         }
-    });
-    </script>
+        function sizeCanvas() {
+            cv.width = Math.ceil(innerWidth / PX); cv.height = Math.ceil(innerHeight / PX);
+            const area = cv.width * cv.height;
+            stars = Array.from({ length: Math.round(area / 900) }, () => ({
+                x: Math.floor(Math.random() * cv.width), y: Math.floor(Math.random() * cv.height * 0.85),
+                big: Math.random() < 0.18, ph: Math.random() * 100, sp: rand(0.02, 0.06),
+                c: pick(['#ffffff', '#c4b0ff', '#8b5cf6'])
+            }));
+            motes = Array.from({ length: Math.round(area / 2500) }, () => ({
+                x: Math.random() * cv.width, y: Math.random() * cv.height, v: rand(0.03, 0.12), c: pick(['#5b2bc4', '#8b5cf6'])
+            }));
+            drawDither();
+        }
+        function drawSky() {
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            const px = Math.round((mouse.x / innerWidth - 0.5) * -3), py = Math.round((mouse.y / innerHeight - 0.5) * -3);
+            for (const s of stars) {
+                s.ph += s.sp;
+                const on = Math.sin(s.ph) > -0.3; if (!on) continue;
+                ctx.fillStyle = s.c;
+                const x = s.x + (s.big ? px : 0), y = s.y + (s.big ? py : 0);
+                ctx.fillRect(x, y, 1, 1);
+                if (s.big && Math.sin(s.ph) > 0.6) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+            }
+            for (const m of motes) {
+                m.y -= m.v; if (m.y < 0) { m.y = cv.height; m.x = Math.random() * cv.width; }
+                ctx.fillStyle = m.c; ctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
+            }
+            if (!reduced) requestAnimationFrame(drawSky);
+        }
+        sizeCanvas(); drawSky();
 
-    <script src="https://formis.space/badge.js" data-position="center" defer></script>
+        /* ================= card tilt + status ================= */
+        const card = $('#card');
+        addEventListener('pointermove', (e) => {
+            mouse.x = e.clientX; mouse.y = e.clientY;
+            if (!wide() || reduced) return;
+            const r = card.getBoundingClientRect();
+            const rx = ((e.clientY - (r.top + r.height / 2)) / innerHeight) * -5;
+            const ry = ((e.clientX - (r.left + r.width / 2)) / innerWidth) * 5;
+            card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+        }, { passive: true });
+
+        const statuses = ['online', 'playing valorant', 'writing c#', 'building sites', 'in azeroth', 'touching grass (lie)'];
+        let si = 0;
+        setInterval(() => {
+            const el = $('#statusText'); el.style.opacity = 0;
+            setTimeout(() => { si = (si + 1) % statuses.length; el.textContent = statuses[si]; el.style.opacity = 1; }, 300);
+        }, 4000);
+
+        /* ================= setup toggle ================= */
+        const setupPanel = $('#setupPanel'), toggleBtn = $('#toggleSetup');
+        toggleBtn.addEventListener('click', () => {
+            const on = setupPanel.classList.toggle('active');
+            toggleBtn.classList.toggle('on', on);
+            if (on) say(pick(LINES.setupOpen)); else say(pick(LINES.setupClose));
+            setTimeout(avoidCard, 750);
+        });
+
+        /* ================= mascot ================= */
+        const M = $('#mascot'), sprite = $('#mSprite'), rig = M.querySelector('.m-rig'),
+              squash = M.querySelector('.m-squash'), head = M.querySelector('.m-head'),
+              shadow = M.querySelector('.m-shadow'), bubble = $('#mBubble'), hint = $('#mHint');
+
+        const LINES = {
+            morning: ['morning… coffee first.', 'why are you up so early'],
+            day: ['yo. welcome to my hub.', 'hey. make yourself at home.'],
+            evening: ['evening. valorant later?', 'yo. good timing, i was bored.'],
+            night: ['it\'s late. go to sleep. (i won\'t)', '3am gang. welcome.'],
+            idle: ['…', 'learning c# btw', 'i\'m not tired. my eyes just look like this.', 'drink some water.', 'wow chat look at this hub', 'one more game and i sleep. trust.', 'have you checked formis?', 'wow is better at night', 'kinda vibing rn'],
+            poke: ['hey.', 'what.', 'yes?', 'stop that', 'hm?', 'that tickles', 'ok ok i see you'],
+            angry: ['STOP POKING ME', 'i\'m telling xiyyxs.', 'personal space pls', 'that\'s it, i\'m leaving'],
+            grab: ['whoa whoa', 'put me down!!', 'i\'m scared of heights', 'weeee', 'not the hair!'],
+            drop: ['ow.', 'i\'m fine. totally fine.', 'rude.', 'nailed the landing'],
+            wake: ['huh? i was awake.', 'not sleeping. resting my eyes.', 'w-what did i miss'],
+            sleep: ['five more minutes…'],
+            setupOpen: ['yeah that\'s the rig.', '3060 ti carrying.', 'don\'t judge the g102, it\'s goated'],
+            setupClose: ['ok, enough flexing', 'closing the specs.'],
+            hover: {
+                setup: ['wanna see the setup?', 'specs are in there'],
+                formis: ['formis — our web studio', 'need a site? formis.', 'we build sites there'],
+                steam: ['add me on steam', 'steam. we can duo.'],
+                telegram: ['telegram — life stuff', 'join the channel fr'],
+                youtube: ['youtube! go subscribe', 'videos sometimes. sometimes.'],
+                github: ['the code lives there', 'github. star something pls'],
+                donate: ['donos = energy drinks', 'support the dude :)']
+            },
+            milestone: (n) => `${n} pokes. you have a problem.`
+        };
+
+        const H = () => M.offsetHeight, W = () => M.offsetWidth;
+        const st = {
+            x: 0, y: 0, vx: 0, vy: 0, angle: 0, av: 0,
+            held: false, grounded: true, facing: 1, asleep: false,
+            hopTarget: null, lastInput: performance.now(), pokesBurst: 0,
+            pokes: +localStorage.getItem('xiyy_pokes') || 0
+        };
+        $('#pokeCount').textContent = st.pokes;
+
+        /* ---- speech ---- */
+        let typeTimer, hideTimer;
+        function say(text, hold = 0) {
+            clearInterval(typeTimer); clearTimeout(hideTimer);
+            bubble.innerHTML = '<span></span><i class="caret"></i>';
+            const span = bubble.firstChild; let i = 0;
+            placeBubble(); bubble.classList.add('show');
+            typeTimer = setInterval(() => {
+                span.textContent = text.slice(0, ++i);
+                if (i >= text.length) clearInterval(typeTimer);
+            }, 32);
+            hideTimer = setTimeout(() => bubble.classList.remove('show'), 1800 + text.length * 55 + hold);
+        }
+        function placeBubble() {
+            bubble.classList.toggle('flip', st.x + W() / 2 + 240 > innerWidth);
+        }
+
+        /* ---- blink ---- */
+        function blinkLoop() {
+            setTimeout(() => {
+                if (!st.asleep) {
+                    M.classList.add('blink');
+                    setTimeout(() => M.classList.remove('blink'), 130);
+                    if (Math.random() < 0.25) setTimeout(() => { M.classList.add('blink'); setTimeout(() => M.classList.remove('blink'), 110); }, 260);
+                }
+                blinkLoop();
+            }, rand(2200, 5500));
+        }
+
+        /* ---- look at cursor ---- */
+        function look() {
+            if (st.asleep || st.held) { head.style.setProperty('--look', '0deg'); return; }
+            const hx = st.x + W() * 0.47, hy = innerHeight - st.y - H() * 0.8;
+            const dx = (mouse.x - hx) / innerWidth, dy = (mouse.y - hy) / innerHeight;
+            const deg = clamp(dx * 18 * st.facing + dy * 4, -7, 7);
+            head.style.setProperty('--look', deg.toFixed(2) + 'deg');
+        }
+
+        /* ---- zones: keep away from cards ---- */
+        function freeZones() {
+            const r = $('#layout').getBoundingClientRect(), w = W(), pad = 12;
+            const zones = [];
+            if (!wide()) return [[8, innerWidth - w - 8]];
+            const left = [pad, r.left + 20 - w - pad], right = [r.right - 20 + pad, innerWidth - w - pad];
+            if (left[1] - left[0] > 0) zones.push(left);
+            if (right[1] - right[0] > 0) zones.push(right);
+            if (!zones.length) zones.push([4, Math.max(4, left[1])]); // tight screen: hug the left edge
+            return zones;
+        }
+        function inFree(x) { return freeZones().some(([a, b]) => x >= a - 1 && x <= b + 1); }
+        function nearestFree(x) {
+            const z = freeZones(); if (!z.length) return x;
+            let best = x, bd = Infinity;
+            for (const [a, b] of z) { const c = clamp(x, a, b), d = Math.abs(c - x); if (d < bd) { bd = d; best = c; } }
+            return best;
+        }
+        function avoidCard() {
+            if (st.held || inFree(st.x)) return;
+            const tx = nearestFree(st.x);
+            walkTo(tx);
+            if (Math.abs(tx - st.x) > 30) say(pick(['scooting over', 'oh, my bad, moving', 'making room']));
+        }
+
+        /* ---- movement ---- */
+        function walkTo(x) { st.hopTarget = clamp(x, 4, innerWidth - W() - 4); wake(true); }
+        function hop() {
+            const d = clamp(st.hopTarget - st.x, -70, 70);
+            if (Math.abs(st.hopTarget - st.x) < 3) { st.hopTarget = null; return; }
+            setFacing(Math.sign(d));
+            st.vy = 5.2; st.vx = d / 17.3; st.grounded = false;
+            squash.classList.remove('hop'); void squash.offsetWidth; squash.classList.add('hop');
+        }
+        function setFacing(f) {
+            if (!f || f === st.facing) return;
+            st.facing = f; M.classList.toggle('face-left', f < 0);
+        }
+
+        const G = 0.6;
+        let lastT = performance.now();
+        function tick(now = performance.now()) {
+            const f = clamp((now - lastT) / 16.67, 0.25, 3); lastT = now;
+            const h = H(), w = W();
+            if (!st.held) {
+                if (!st.grounded) {
+                    st.vy -= G * f; st.y += st.vy * f; st.x += st.vx * f;
+                    if (st.x < 0) { st.x = 0; st.vx *= -0.5; }
+                    if (st.x > innerWidth - w) { st.x = innerWidth - w; st.vx *= -0.5; }
+                    if (st.y > innerHeight - h - FLOOR) { st.y = innerHeight - h - FLOOR; st.vy = -Math.abs(st.vy) * 0.4; }
+                    if (st.y <= 0) {
+                        const impact = -st.vy;
+                        st.y = 0; st.vy = 0; st.vx = 0; st.grounded = true;
+                        if (impact > 9) {
+                            squash.classList.remove('land', 'hop'); void squash.offsetWidth; squash.classList.add('land');
+                            say(pick(LINES.drop));
+                            puff();
+                            if (st.hopTarget == null && !inFree(st.x)) setTimeout(() => walkTo(nearestFree(st.x)), 1400);
+                        }
+                    }
+                } else if (st.hopTarget != null) hop();
+                // spring angle back to 0
+                st.av += (0 - st.angle) * 0.09 * f; st.av *= Math.pow(0.86, f); st.angle += st.av * f;
+            } else {
+                const target = clamp(-st.vx * 2.2, -45, 45);
+                st.av += (target - st.angle) * 0.07 * f; st.av *= Math.pow(0.88, f); st.angle += st.av * f;
+                st.vx *= Math.pow(0.8, f);
+            }
+            M.style.transform = `translate3d(${st.x.toFixed(1)}px, ${(-st.y).toFixed(1)}px, 0)`;
+            rig.style.transform = `rotate(${st.angle.toFixed(2)}deg)`;
+            const k = clamp(1 - st.y / 500, 0.3, 1);
+            shadow.style.setProperty('--sh', k); shadow.style.setProperty('--sho', k);
+            look();
+            requestAnimationFrame(tick);
+        }
+
+        /* ---- pointer: poke & drag ---- */
+        let down = null;
+        sprite.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            sprite.setPointerCapture(e.pointerId);
+            const gx = e.clientX - st.x, gy = (innerHeight - e.clientY) - st.y;
+            down = { x: e.clientX, y: e.clientY, gx, gy, lx: e.clientX, ly: e.clientY, lt: performance.now(), vy: 0, dragging: false };
+        });
+        sprite.addEventListener('pointermove', (e) => {
+            if (!down) return;
+            if (!down.dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+                down.dragging = true; st.held = true; st.grounded = false; st.hopTarget = null;
+                wake(true);
+                M.classList.add('held');
+                rig.style.setProperty('--ox', down.gx + 'px');
+                rig.style.setProperty('--oy', (H() - down.gy) + 'px');
+                say(pick(LINES.grab));
+                hint.classList.remove('show');
+            }
+            if (down.dragging) {
+                const now = performance.now(), dt = Math.max(16, now - down.lt);
+                const nx = e.clientX - down.gx;
+                st.vx = st.vx * 0.5 + ((e.clientX - down.lx) / dt * 16) * 0.5;
+                down.vy = down.vy * 0.5 + ((down.ly - e.clientY) / dt * 16) * 0.5;
+                st.x = clamp(nx, -W() * 0.3, innerWidth - W() * 0.7);
+                st.y = clamp(innerHeight - e.clientY - down.gy, 0, innerHeight - H() - FLOOR);
+                down.lx = e.clientX; down.ly = e.clientY; down.lt = now;
+            }
+        });
+        const release = (e) => {
+            if (!down) return;
+            if (down.dragging) {
+                st.held = false; M.classList.remove('held');
+                rig.style.setProperty('--ox', '50%'); rig.style.setProperty('--oy', '100%');
+                st.vx = clamp(st.vx, -18, 18); st.vy = clamp(down.vy, -10, 16);
+                st.x = clamp(st.x, 0, innerWidth - W());
+                st.grounded = false;
+                if (st.y <= 0.5 && Math.abs(st.vy) < 1) { st.y = 0; st.grounded = true; }
+            } else poke(e);
+            down = null;
+        };
+        sprite.addEventListener('pointerup', release);
+        sprite.addEventListener('pointercancel', release);
+
+        let burstTimer;
+        function poke(e) {
+            const wasAsleep = st.asleep;
+            wake(false);
+            squash.classList.remove('poke'); void squash.offsetWidth; squash.classList.add('poke');
+            st.pokes++; localStorage.setItem('xiyy_pokes', st.pokes);
+            $('#pokeCount').textContent = st.pokes;
+            heart(e.clientX, e.clientY);
+            st.pokesBurst++; clearTimeout(burstTimer);
+            burstTimer = setTimeout(() => st.pokesBurst = 0, 2500);
+            hint.classList.remove('show');
+
+            if (wasAsleep) return say(pick(LINES.wake));
+            if (st.pokes % 50 === 0) return say(LINES.milestone(st.pokes));
+            if (st.pokesBurst >= 6) {
+                st.pokesBurst = 0;
+                say(pick(LINES.angry));
+                M.classList.add('squint');
+                setTimeout(() => M.classList.remove('squint'), 900);
+                const zones = freeZones(); const z = pick(zones.length ? zones : [[8, innerWidth - W() - 8]]);
+                let tx = rand(z[0], z[1]);
+                if (Math.abs(tx - st.x) < 120) tx = clamp(st.x + (st.x > innerWidth / 2 ? -220 : 220), z[0], z[1]);
+                setTimeout(() => walkTo(tx), 500);
+                return;
+            }
+            if (Math.random() < 0.18) { st.vy = 7; st.grounded = false; }
+            say(pick(LINES.poke));
+        }
+        function heart(x, y) {
+            const el = document.createElement('div');
+            el.className = 'm-heart'; el.textContent = pick(['♥', '+1', '!', '♥']);
+            el.style.left = x + 'px'; el.style.top = (y - 10) + 'px'; el.style.setProperty('--dx', rand(-30, 30) + 'px');
+            document.body.appendChild(el); setTimeout(() => el.remove(), 900);
+        }
+        function puff() {
+            for (let i = 0; i < 6; i++) {
+                const el = document.createElement('div');
+                el.className = 'm-heart'; el.textContent = '·';
+                el.style.color = '#8d82a8'; el.style.fontSize = '22px';
+                el.style.left = (st.x + W() / 2 + rand(-40, 40)) + 'px';
+                el.style.top = (innerHeight - 20) + 'px';
+                el.style.setProperty('--dx', rand(-40, 40) + 'px');
+                document.body.appendChild(el); setTimeout(() => el.remove(), 900);
+            }
+        }
+
+        /* ---- hover comments ---- */
+        let hoverCd = 0;
+        document.querySelectorAll('[data-say]').forEach((el) => {
+            el.addEventListener('mouseenter', () => {
+                const now = performance.now();
+                if (now < hoverCd || st.held) return;
+                hoverCd = now + 2500;
+                wake(true);
+                const r = el.getBoundingClientRect();
+                setFacing(r.left + r.width / 2 > st.x + W() / 2 ? 1 : -1);
+                say(pick(LINES.hover[el.dataset.say]));
+            });
+        });
+
+        /* ---- sleep / wake / idle ---- */
+        function wake(silent) {
+            st.lastInput = performance.now();
+            if (!st.asleep) return;
+            st.asleep = false; M.classList.remove('sleep');
+            if (!silent) say(pick(LINES.wake));
+        }
+        ['pointermove', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
+            addEventListener(ev, () => { if (st.asleep && ev !== 'pointermove') wake(false); else if (!st.asleep) st.lastInput = performance.now(); }, { passive: true }));
+        addEventListener('pointermove', () => {
+            if (st.asleep && performance.now() - st.lastInput > 200) {
+                // must move a bit more to wake him
+                st._wakeMoves = (st._wakeMoves || 0) + 1;
+                if (st._wakeMoves > 25) { st._wakeMoves = 0; wake(false); }
+            }
+        });
+
+        setInterval(() => {
+            const idle = performance.now() - st.lastInput;
+            if (!st.asleep && !st.held && st.grounded && idle > 30000) {
+                st.asleep = true; M.classList.add('sleep');
+                say(pick(LINES.sleep));
+            }
+        }, 1000);
+
+        function idleLoop() {
+            setTimeout(() => {
+                if (!st.asleep && !st.held && st.grounded && st.hopTarget == null && !document.hidden) {
+                    const r = Math.random();
+                    if (r < 0.45) say(pick(LINES.idle));
+                    else if (r < 0.8 && wide()) {
+                        const zones = freeZones();
+                        if (zones.length) { const z = pick(zones); st.hopTarget = clamp(rand(z[0], z[1]), 4, innerWidth - W() - 4); }
+                    } else setFacing(-st.facing);
+                }
+                idleLoop();
+            }, rand(9000, 18000));
+        }
+
+        addEventListener('resize', () => {
+            st.x = clamp(st.x, 0, innerWidth - W());
+            sizeCanvas();
+            clearTimeout(window.__rz); window.__rz = setTimeout(avoidCard, 300);
+        });
+
+        /* ---- start ---- */
+        function greet() {
+            const h = new Date().getHours();
+            return pick(h < 5 ? LINES.night : h < 11 ? LINES.morning : h < 18 ? LINES.day : h < 23 ? LINES.evening : LINES.night);
+        }
+        function start() {
+            const z = freeZones();
+            if (wide() && z.length) st.x = z[0][1] - 10; // just left of the card
+            else st.x = innerWidth - W() - 10;
+            setFacing(1);
+            M.style.transform = `translate3d(${st.x}px,0,0)`;
+            M.classList.remove('hidden-init'); M.classList.add('enter');
+            requestAnimationFrame(tick);
+            blinkLoop(); idleLoop();
+            setTimeout(() => say(greet()), 900);
+            if (!localStorage.getItem('xiyy_hint')) {
+                setTimeout(() => hint.classList.add('show'), 2500);
+                setTimeout(() => hint.classList.remove('show'), 9000);
+                localStorage.setItem('xiyy_hint', 1);
+            }
+        }
+        const imgs = [...M.querySelectorAll('img')];
+        Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))).then(() => setTimeout(start, 500));
+    })();
+    </script>
 </body>
 </html>
